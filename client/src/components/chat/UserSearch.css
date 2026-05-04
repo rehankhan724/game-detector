@@ -1,0 +1,329 @@
+/* User Search Container */
+.user-search {
+  position: relative;
+  width: 100%;
+}
+
+/* Search Input Container */
+.search-input-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.user-search-input {
+  width: 100%;
+  padding: 12px 40px 12px 16px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  color: white;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+.user-search-input:focus {
+  border-color: #a855f7;
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.3);
+}
+
+.user-search-input::placeholder {
+  color: #64748b;
+}
+
+/* Search Loading Spinner */
+.search-loading {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.search-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #334155;
+  border-top: 2px solid #a855f7;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Search Clear Button */
+.search-clear {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #475569;
+  color: white;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  transition: all 0.3s ease;
+}
+
+.search-clear:hover {
+  background: #64748b;
+  transform: translateY(-50%) scale(1.1);
+}
+
+/* Search Dropdown */
+.search-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  margin-top: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 20px rgba(168, 85, 247, 0.1);
+  backdrop-filter: blur(10px);
+  z-index: 1000;
+  max-height: 320px;
+  overflow: hidden;
+  animation: dropdownFadeIn 0.3s ease-out;
+}
+
+@keyframes dropdownFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Search Loading Results */
+.search-loading-results {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.search-loading-results .search-spinner {
+  position: static;
+  transform: none;
+}
+
+/* Search Error */
+.search-error {
+  padding: 20px;
+  color: #f87171;
+  font-size: 14px;
+  text-align: center;
+  background: rgba(248, 113, 113, 0.1);
+}
+
+/* Search No Results */
+.search-no-results {
+  padding: 20px;
+  color: #94a3b8;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Search Results List */
+.search-results-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+/* Search Result Item */
+.search-result-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border-bottom: 1px solid #334155;
+}
+
+.search-result-item:last-child {
+  border-bottom: none;
+}
+
+.search-result-item:hover {
+  background: #334155;
+  transform: translateX(4px);
+}
+
+.search-result-item:active {
+  background: #475569;
+  transform: translateX(2px);
+}
+
+/* Search Result Avatar */
+.search-result-avatar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-result-avatar .avatar-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #a855f7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+  font-size: 16px;
+  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+  transition: all 0.3s ease;
+}
+
+.search-result-item:hover .avatar-circle {
+  box-shadow: 0 6px 20px rgba(168, 85, 247, 0.5);
+  transform: scale(1.05);
+}
+
+/* Search Result Info */
+.search-result-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-result-name {
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 4px;
+  text-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
+}
+
+.search-result-email {
+  color: #94a3b8;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Search Result Action */
+.search-result-action {
+  color: #a855f7;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(168, 85, 247, 0.1);
+  transition: all 0.3s ease;
+}
+
+.search-result-item:hover .search-result-action {
+  background: rgba(168, 85, 247, 0.2);
+  color: #c084fc;
+}
+
+/* Scrollbar Styling */
+.search-results-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.search-results-list::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+
+.search-results-list::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 3px;
+}
+
+.search-results-list::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .user-search-input {
+    padding: 10px 36px 10px 14px;
+    font-size: 13px;
+  }
+  
+  .search-dropdown {
+    margin-top: 6px;
+    max-height: 280px;
+  }
+  
+  .search-result-item {
+    padding: 10px 12px;
+  }
+  
+  .search-result-avatar .avatar-circle {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+  
+  .search-result-name {
+    font-size: 13px;
+  }
+  
+  .search-result-email {
+    font-size: 11px;
+  }
+  
+  .search-result-action {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+}
+
+/* Focus and Accessibility */
+.user-search-input:focus-visible {
+  outline: 2px solid #a855f7;
+  outline-offset: 2px;
+}
+
+.search-result-item:focus-visible {
+  outline: 2px solid #a855f7;
+  outline-offset: -2px;
+}
+
+/* Animation for result appearance */
+.search-result-item {
+  animation: resultSlideIn 0.2s ease-out;
+}
+
+@keyframes resultSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Highlight matching text */
+.search-result-name mark,
+.search-result-email mark {
+  background: rgba(168, 85, 247, 0.3);
+  color: white;
+  padding: 1px 2px;
+  border-radius: 2px;
+}
