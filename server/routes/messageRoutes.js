@@ -7,10 +7,10 @@ const { verifyAccessToken } = require('../middleware/authMiddleware');
 router.get('/:userId', verifyAccessToken, async (req, res) => {
   try {
     const currentUserId = req.user.id;
-    const otherUserId = parseInt(req.params.userId);
+    const otherUserId = req.params.userId;
 
     // Validate user ID
-    if (!otherUserId || isNaN(otherUserId)) {
+    if (!otherUserId) {
       return res.status(400).json({ error: 'Valid user ID is required' });
     }
 
@@ -128,9 +128,9 @@ router.get('/recent', verifyAccessToken, async (req, res) => {
 router.delete('/:messageId', verifyAccessToken, async (req, res) => {
   try {
     const currentUserId = req.user.id;
-    const messageId = parseInt(req.params.messageId);
+    const messageId = req.params.messageId;
 
-    if (!messageId || isNaN(messageId)) {
+    if (!messageId) {
       return res.status(400).json({ error: 'Valid message ID is required' });
     }
 

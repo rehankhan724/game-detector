@@ -6,6 +6,15 @@ const api = axios.create({
   timeout: 15000,
 });
 
+// REQUEST INTERCEPTOR - Injects impersonation token if present
+api.interceptors.request.use((config) => {
+  const impersonationToken = sessionStorage.getItem('impersonationToken');
+  if (impersonationToken) {
+    config.headers.Authorization = `Bearer ${impersonationToken}`;
+  }
+  return config;
+});
+
 // �️ PATH-AWARE INTERCEPTOR - Prevents infinite reload loops
 api.interceptors.response.use(
   (response) => response, // Pass through successful responses
@@ -69,6 +78,17 @@ export const refreshAccessToken = async () => {
     return response.data.accessToken;
   } catch (error) {
     console.error('❌ Token refresh failed:', error);
+    throw error;
+  }
+};
+
+// 📋 Get all users
+export const getUsers = async () => {
+  try {
+    const response = await api.get('/users');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching users:', error);
     throw error;
   }
 };

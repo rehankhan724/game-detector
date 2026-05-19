@@ -1,159 +1,136 @@
-import React, { useState, useEffect } from 'react';
-import { useChat } from '../../contexts/ChatContext';
-import UserSearch from './UserSearch';
-import api from '../../services/api';
-import './UserList.css';
+import React, { useState, useEffect, useCallback } from "react";
+import { useChat } from "../../contexts/ChatContext";
+import { useAuth } from "../../contexts/AuthContext";
+import api from "../../services/api";
+import PremiumBadge from "../PremiumBadge";
+import "./UserList.css";
 
 const UserList = () => {
-  const { onlineUsers, currentChat, setCurrentChat, conversations, loading, messages } = useChat();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [allUsers, setAllUsers] = useState([]);
-  
-  console.log('UserList - onlineUsers:', onlineUsers);
-  console.log('UserList - onlineUsers.length:', onlineUsers.length);
+  const { socket, setCurrentChat, currentChat } = useChat();
+  const { user: currentUser } = useAuth();
 
-  // Load real users from database
-  useEffect(() => {
-    const loadUsers = async () => {
-      try {
-        const response = await api.get('/users');
-        const users = response.data.users || [];
-        setAllUsers(users);
-        console.log('Loaded users from database:', users);
-      } catch (error) {
-        console.error('Error loading users:', error);
-        // Fallback to empty array if API fails
-        setAllUsers([]);
-      }
-    };
+  const [activeTab, setActiveTab] = useState("friends");
+  const [friends, setFriends] = useState([]);
+  const [pendingRequests, setPendingRequests] = useState([]);
+  const [onlineUsers, setOnlineUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
-    loadUsers();
+  const fetchFriends = useCallback(async () => {
+    const res = await api.get("/users/friends");
+    setFriends(res.data.friends || []);
   }, []);
 
-  // Filter users based on search term
-  const filteredUsers = allUsers.filter(user => 
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const fetchPending = useCallback(async () => {
+    const res = await api.get("/users/friends/pending");
+    setPendingRequests(res.data.requests || []);
+  }, []);
 
-  // Check if user is online
-  const isUserOnline = (userId) => {
-    console.log('Checking if user', userId, 'is online. Online users:', onlineUsers);
-    // onlineUsers is an array of user objects, check if any user has matching id
-    return onlineUsers.some(user => user.id === userId);
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      await Promise.all([fetchFriends(), fetchPending()]);
+    } catch (err) {
+      console.error(err);
+      setError("Failed to load friends data.");
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchFriends, fetchPending]);
+
+  useEffect(() => {
+    if (currentUser) loadData();
+  }, [currentUser, loadData]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const handleGetOnlineUsers = (users) => setOnlineUsers(users);
+    socket.on("getOnlineUsers", handleGetOnlineUsers);
+    return () => socket.off("getOnlineUsers", handleGetOnlineUsers);
+  }, [socket]);
+
+  const handleAccept = async (friendshipId) => {
+    await api.put(`/users/friends/accept/${friendshipId}`);
+    await loadData();
   };
 
-  // Get last message for user
-  const getLastMessage = (userId) => {
-    const conversation = conversations.find(conv => conv.otherUser.id === userId);
-    return conversation?.lastMessage;
+  const handleDecline = async (friendshipId) => {
+    await api.put(`/users/friends/decline/${friendshipId}`);
+    await loadData();
   };
 
-  // Get unread message count for user
-  const getUnreadCount = (userId) => {
-    const userMessages = messages[userId] || [];
-    return userMessages.filter(msg => 
-      msg.sender_id === userId && 
-      msg.status !== 'read' && 
-      msg.receiver_id === currentChat?.user?.id
-    ).length;
-  };
-
-  // Format last message time
-  const formatLastMessageTime = (timestamp) => {
-    if (!timestamp) return '';
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diff = now - date;
-    const minutes = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
-
-    if (minutes < 1) return 'Just now';
-    if (minutes < 60) return `${minutes}m ago`;
-    if (hours < 24) return `${hours}h ago`;
-    if (days < 7) return `${days}d ago`;
-    return date.toLocaleDateString();
-  };
+  const filteredFriends = friends.filter((user) => {
+    if (!searchTerm) return true;
+    const q = searchTerm.toLowerCase();
+    return (user.name || "").toLowerCase().includes(q) || (user.email || "").toLowerCase().includes(q);
+  });
 
   if (loading) {
     return (
-      <div className="user-list">
-        <div className="user-list-header">
-          <h3>Messages</h3>
-        </div>
-        <div className="loading-users">
-          <div className="loading-spinner"></div>
-          <p>Loading users...</p>
-        </div>
+      <div className="user-list flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500 mr-3" />
+        <span className="text-gray-400">Loading...</span>
       </div>
     );
   }
 
   return (
-    <div className="user-list">
-      <div className="user-list-header">
-        <h3>Messages</h3>
-        <div className="connection-status">
-          <div className={`status-dot ${onlineUsers.length > 0 ? 'online' : 'offline'}`}></div>
-          <span>{onlineUsers.length} online</span>
-        </div>
-      </div>
-
-      <div className="search-container">
-        <UserSearch />
-      </div>
-
-      <div className="users-container">
-        {filteredUsers.length === 0 ? (
-          <div className="no-users">
-            <p>No users found</p>
+    <div className="user-list bg-zinc-900 h-full flex flex-col">
+      <div className="border-b border-zinc-800 p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-white">Chat</h2>
+            {currentUser && <p className="text-xs text-zinc-400 mt-1">You: {currentUser.name}</p>}
           </div>
-        ) : (
-          filteredUsers.map(user => {
-            const lastMessage = getLastMessage(user.id);
-            const isOnline = isUserOnline(user.id);
-            const isSelected = currentChat?.id === user.id;
-            const unreadCount = getUnreadCount(user.id);
+          <PremiumBadge isPremium={currentUser?.is_premium} size="xs" />
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setActiveTab("friends")} className={`flex-1 py-2 rounded-lg text-sm font-medium ${activeTab === "friends" ? "bg-blue-600 text-white" : "bg-zinc-800 text-zinc-400"}`}>Friends</button>
+          <button type="button" onClick={() => setActiveTab("requests")} className={`flex-1 py-2 rounded-lg text-sm font-medium relative ${activeTab === "requests" ? "bg-blue-600 text-white" : "bg-zinc-800 text-zinc-400"}`}>
+            Requests
+            {pendingRequests.length > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5">{pendingRequests.length}</span>}
+          </button>
+        </div>
+        {activeTab === "friends" && (
+          <input type="text" placeholder="Search friends..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full px-4 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        )}
+      </div>
 
-            return (
-              <div
-                key={user.id}
-                className={`user-item ${isSelected ? 'selected' : ''}`}
-                onClick={() => setCurrentChat(user)}
-              >
-                <div className="user-avatar">
-                  <div className="avatar-circle">
-                    {user.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className={`online-indicator ${isOnline ? 'online' : 'offline'}`}></div>
+      {error && <p className="text-red-400 text-sm p-4">{error}</p>}
+
+      <div className="flex-1 overflow-y-auto">
+        {activeTab === "requests" ? (
+          pendingRequests.length === 0 ? (
+            <p className="text-zinc-400 text-center py-8">No pending friend requests</p>
+          ) : (
+            pendingRequests.map((req) => (
+              <div key={req.friendship_id} className="p-4 border-b border-zinc-800">
+                <p className="text-white font-medium">{req.name}</p>
+                <p className="text-xs text-zinc-400 mb-3">{req.email}</p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => handleAccept(req.friendship_id)} className="flex-1 py-2 bg-green-600 hover:bg-green-500 rounded-lg text-sm text-white">Accept</button>
+                  <button type="button" onClick={() => handleDecline(req.friendship_id)} className="flex-1 py-2 border border-red-500 text-red-400 hover:bg-red-500/10 rounded-lg text-sm">Decline</button>
                 </div>
-                
-                <div className="user-info">
-                  <div className="user-name-with-status">
-                    <div className="user-name">{user.name}</div>
-                    <div className={`user-status-text ${isOnline ? 'online' : 'offline'}`}>
-                      {isOnline ? '🟢 Online' : '⚪ Offline'}
-                    </div>
-                    {unreadCount > 0 && (
-                      <div className="unread-badge">
-                        {unreadCount > 99 ? '99+' : unreadCount}
-                      </div>
-                    )}
-                  </div>
-                  {lastMessage && (
-                    <div className="last-message">
-                      <span className="message-preview">
-                        {lastMessage.message.length > 30 
-                          ? `${lastMessage.message.substring(0, 30)}...`
-                          : lastMessage.message
-                        }
-                      </span>
-                      <span className="message-time">
-                        {formatLastMessageTime(lastMessage.created_at)}
-                      </span>
-                    </div>
-                  )}
+              </div>
+            ))
+          )
+        ) : filteredFriends.length === 0 ? (
+          <p className="text-zinc-400 text-center py-8">No friends yet. Search users to send a request.</p>
+        ) : (
+          filteredFriends.map((user) => {
+            const isOnline = onlineUsers.includes(user.id);
+            const isSelected = currentChat?.id === user.id;
+            return (
+              <div key={user.id} onClick={() => setCurrentChat(user)} className={`flex items-center gap-3 p-4 cursor-pointer hover:bg-zinc-800 ${isSelected ? "bg-zinc-800 border-l-4 border-blue-500" : ""}`}>
+                <div className="relative">
+                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold">{user.name?.charAt(0).toUpperCase()}</div>
+                  <span className={`absolute bottom-0 right-0 w-3 h-3 border-2 border-zinc-900 rounded-full ${isOnline ? "bg-green-500" : "bg-zinc-500"}`} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-white truncate">{user.name}</p>
+                  <p className="text-xs text-zinc-400 truncate">{user.email}</p>
                 </div>
               </div>
             );

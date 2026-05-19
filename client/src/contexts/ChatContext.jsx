@@ -48,7 +48,7 @@ const chatReducer = (state, action) => {
         }
       };
 
-    case CHAT_ACTIONS.ADD_MESSAGE:
+    case CHAT_ACTIONS.ADD_MESSAGE: {
       const { message, userId } = action.payload;
       return {
         ...state,
@@ -57,6 +57,7 @@ const chatReducer = (state, action) => {
           [userId]: [...(state.messages[userId] || []), message]
         }
       };
+    }
 
     case CHAT_ACTIONS.SET_CURRENT_CHAT:
       return { ...state, currentChat: action.payload };
@@ -70,7 +71,7 @@ const chatReducer = (state, action) => {
         }
       };
 
-    case CHAT_ACTIONS.MARK_MESSAGES_READ:
+    case CHAT_ACTIONS.MARK_MESSAGES_READ: {
       const { senderId } = action.payload;
       return {
         ...state,
@@ -81,6 +82,7 @@ const chatReducer = (state, action) => {
           ) || []
         }
       };
+    }
 
     case CHAT_ACTIONS.SET_MESSAGE_REQUESTS:
       return { ...state, messageRequests: action.payload };
@@ -158,6 +160,7 @@ export const ChatProvider = ({ children }) => {
       console.log('✅ Socket connected successfully');
       dispatch({ type: CHAT_ACTIONS.SET_CONNECTED, payload: true });
 
+      socket.emit('add-user', user.id);
       socket.emit('join', {
         userId: user.id,
         name: user.name
@@ -200,8 +203,15 @@ export const ChatProvider = ({ children }) => {
       dispatch({ type: CHAT_ACTIONS.SET_ONLINE_USERS, payload: data.onlineUsers || [] });
     });
 
+    // ✅ GET ONLINE USERS (new event for user IDs array)
+    socket.on('getOnlineUsers', (userIds) => {
+      console.log('GET ONLINE USERS (user IDs array):', userIds);
+      // Store both the user IDs array and convert to user objects for compatibility
+      dispatch({ type: CHAT_ACTIONS.SET_ONLINE_USERS, payload: userIds });
+    });
+
     // ✅ RECEIVE MESSAGE
-    socket.on('receive_message', (message) => {
+    const handleIncomingMessage = (message) => {
       const otherUserId =
         message.sender_id === user.id
           ? message.receiver_id
@@ -212,11 +222,13 @@ export const ChatProvider = ({ children }) => {
         payload: { message, userId: otherUserId }
       });
 
-      // Show notification if this is an incoming message and we're not actively looking at this chat
       if (message.sender_id !== user.id && state.currentChat?.id !== message.sender_id) {
         showNotification(message);
       }
-    });
+    };
+
+    socket.on('receive_message', handleIncomingMessage);
+    socket.on('msg-receive', handleIncomingMessage);
 
     // ✅ MESSAGES READ NOTIFICATION
     socket.on('messages_read', (data) => {
@@ -245,6 +257,19 @@ export const ChatProvider = ({ children }) => {
 
     // ✅ CLEANUP
     return () => {
+      // Remove all event listeners to prevent memory leaks
+      socket.off('connect');
+      socket.off('disconnect');
+      socket.off('connect_error');
+      socket.off('online_users');
+      socket.off('user_online');
+      socket.off('user_offline');
+      socket.off('getOnlineUsers');
+      socket.off('receive_message');
+      socket.off('msg-receive');
+      socket.off('messages_read');
+      socket.off('typing_start');
+      socket.off('typing_stop');
       socket.disconnect();
     };
 
@@ -328,6 +353,15 @@ export const ChatProvider = ({ children }) => {
   };
 
   const isUserOnline = (userId) => {
+    // Handle both array of user IDs and array of user objects
+    if (state.onlineUsers.length === 0) return false;
+    
+    // If onlineUsers is an array of user IDs
+    if (typeof state.onlineUsers[0] === 'number') {
+      return state.onlineUsers.includes(userId);
+    }
+    
+    // If onlineUsers is an array of user objects (backward compatibility)
     return state.onlineUsers.some(u => u.id === userId);
   };
 

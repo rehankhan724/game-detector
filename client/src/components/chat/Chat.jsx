@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { ChatProvider, useChat } from '../../contexts/ChatContext';
 import UserList from './UserList';
+import UserSearch from './UserSearch';
 import ChatWindow from './ChatWindow';
 import Toast, { showToast } from './Toast';
 import './Chat.css';
@@ -33,7 +34,8 @@ const ChatContent = () => {
     <div className="chat-container">
       <div className="chat-layout">
         {/* Left Panel - User List */}
-        <div className="chat-sidebar">
+        <div className="chat-sidebar flex flex-col">
+          <UserSearch />
           <UserList />
         </div>
         

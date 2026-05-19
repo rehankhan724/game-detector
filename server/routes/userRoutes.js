@@ -1,110 +1,116 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const db = require('../config/db');
-const { verifyAccessToken } = require('../middleware/authMiddleware');
+const db = require("../config/db");
+const { verifyAccessToken, isAdmin } = require("../middleware/authMiddleware");
+const userController = require("../controllers/userController");
 
-// GET /api/users/search - Search for registered users by name or email
-router.get('/search', verifyAccessToken, async (req, res) => {
+router.get("/search", verifyAccessToken, async (req, res) => {
   try {
     const { q } = req.query;
     const currentUserId = req.user.id;
-
-    // Validate search query
-    if (!q || q.trim().length < 2) {
-      return res.json({ users: [] });
-    }
-
-    const searchTerm = q.trim();
-    const searchPattern = `%${searchTerm.toLowerCase()}%`;
-
-    // Search users in database (excluding current user)
-    const searchQuery = `
-      SELECT id, name, email
-      FROM users
-      WHERE 
-        (LOWER(name) LIKE LOWER($1) OR LOWER(email) LIKE LOWER($1))
-        AND id != $2
-      ORDER BY 
-        CASE 
-          WHEN LOWER(name) LIKE LOWER($1) THEN 1
-          ELSE 2
-        END,
-        name ASC
-      LIMIT 10
-    `;
-
-    const result = await db.query(searchQuery, [searchPattern, currentUserId]);
-
-    // Return found users
-    res.json({
-      users: result.rows,
-      total: result.rows.length
-    });
-
+    if (!q || q.trim().length < 2) return res.json({ users: [] });
+    const searchPattern = `%${q.trim().toLowerCase()}%`;
+    const result = await db.query(
+      `SELECT id, name, email FROM users
+       WHERE (LOWER(name) LIKE LOWER($1) OR LOWER(email) LIKE LOWER($1)) AND id != $2
+       ORDER BY name ASC LIMIT 10`,
+      [searchPattern, currentUserId],
+    );
+    res.json({ users: result.rows, total: result.rows.length });
   } catch (error) {
-    console.error('Error searching users:', error);
-    res.status(500).json({ error: 'Failed to search users' });
+    console.error("Error searching users:", error);
+    res.status(500).json({ error: "Failed to search users" });
   }
 });
 
-// GET /api/users - Get all users (for admin/debug purposes)
-router.get('/', verifyAccessToken, async (req, res) => {
+router.post(
+  "/friends/request",
+  verifyAccessToken,
+  userController.sendFriendRequest,
+);
+router.get(
+  "/friends/pending",
+  verifyAccessToken,
+  userController.getPendingRequests,
+);
+router.get("/friends", verifyAccessToken, userController.getFriendsList);
+router.put(
+  "/friends/accept/:id",
+  verifyAccessToken,
+  userController.acceptFriendRequest,
+);
+router.put(
+  "/friends/decline/:id",
+  verifyAccessToken,
+  userController.declineFriendRequest,
+);
+router.get(
+  "/friends/status/:userId",
+  verifyAccessToken,
+  userController.getFriendshipStatus,
+);
+
+// Data access request endpoints for privacy consent
+router.get(
+  "/data-requests/pending",
+  verifyAccessToken,
+  userController.getPendingDataRequests,
+);
+router.put(
+  "/data-requests/:requestId/respond",
+  verifyAccessToken,
+  userController.respondToDataRequest,
+);
+router.put(
+  "/data-requests/:requestId/handle",
+  verifyAccessToken,
+  userController.handleAccessRequest,
+);
+
+// Check if current user is being accessed by a superadmin (for warning banner)
+router.get(
+  "/check-superadmin-access",
+  verifyAccessToken,
+  userController.checkActiveSuperadminAccess,
+);
+
+// Profile update route
+router.put(
+  "/profile",
+  verifyAccessToken,
+  userController.updateProfile,
+);
+
+// Get current user plan
+router.get(
+  "/my-plan",
+  verifyAccessToken,
+  userController.getMyCurrentPlan,
+);
+
+router.get("/", verifyAccessToken, isAdmin, async (req, res) => {
   try {
-    const currentUserId = req.user.id;
-    
-    // Get all users except current user
     const result = await db.query(
-      'SELECT id, name, email FROM users WHERE id != $1 ORDER BY name ASC LIMIT 50',
-      [currentUserId]
+      "SELECT id, name AS username, email, created_at FROM users ORDER BY created_at DESC",
     );
-
-    res.json({
-      users: result.rows,
-      total: result.rows.length
-    });
-
+    res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching users:', error);
-    res.status(500).json({ error: 'Failed to fetch users' });
+    res.status(500).json({ error: "Failed to fetch users" });
   }
 });
 
-// GET /api/users/:id - Get specific user details
-router.get('/:id', verifyAccessToken, async (req, res) => {
+router.get("/:id", verifyAccessToken, async (req, res) => {
   try {
-    const userId = parseInt(req.params.userId);
-    const currentUserId = req.user.id;
-
-    // Validate user ID
-    if (!userId || isNaN(userId)) {
-      return res.status(400).json({ error: 'Valid user ID is required' });
-    }
-
-    // Get user details (excluding sensitive info)
+    const userId = req.params.id;
     const result = await db.query(
-      'SELECT id, name, email FROM users WHERE id = $1',
-      [userId]
+      "SELECT id, name, email FROM users WHERE id = $1",
+      [userId],
     );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    const user = result.rows[0];
-
-    // Check if user is online (this would come from Socket.io in real implementation)
-    const isOnline = false; // This would be updated by Socket.io
-
-    res.json({
-      user: {
-        ...user,
-        online: isOnline
-      }
-    });
-
+    if (result.rows.length === 0)
+      return res.status(404).json({ error: "User not found" });
+    res.json({ user: result.rows[0] });
   } catch (error) {
-    console.error('Error fetching user:', error);
-    res.status(500).json({ error: 'Failed to fetch user' });
+    res.status(500).json({ error: "Failed to fetch user" });
   }
 });
 

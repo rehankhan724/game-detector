@@ -1,8 +1,9 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Home, Gamepad2, History, User, LogOut, Menu, X, MessageCircle } from 'lucide-react';
+import { Home, Gamepad2, History, User, LogOut, Menu, X, MessageCircle, Users, Crown, Settings as SettingsIcon, Cpu } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useState } from 'react';
+import RoleGuard from './Auth/RoleGuard';
 
 const navClass = ({ isActive }) =>
   [
@@ -14,10 +15,15 @@ const navClass = ({ isActive }) =>
 
 const items = [
   { to: '/', end: true, icon: Home, label: 'Home' },
+  { to: '/superadmin', end: false, icon: Users, label: 'Dashboard', allowedRoles: ['manager', 'team_leader', 'superadmin'] },
   { to: '/check', end: false, icon: Gamepad2, label: 'Check Game' },
+  { to: '/build-pc', end: false, icon: Cpu, label: '3D Builder' },
   { to: '/history', end: false, icon: History, label: 'History' },
-  { to: '/chat', end: false, icon: MessageCircle, label: 'Chat' },
+  { to: '/chat', end: false, icon: MessageCircle, label: 'Chat', allowedRoles: ['user', 'best_employee', 'tester', 'qa', 'superadmin'] },
+  { to: '/users', end: false, icon: Users, label: 'Users', allowedRoles: ['admin', 'superadmin'] },
   { to: '/profile', end: false, icon: User, label: 'Profile' },
+  { to: '/settings', end: false, icon: SettingsIcon, label: 'Settings' },
+  { to: '/premium', end: false, icon: Crown, label: 'Premium', special: true },
 ];
 
 export default function Sidebar() {
@@ -41,12 +47,35 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 p-4">
-        {items.map(({ to, end, icon: Icon, label }) => (
-          <NavLink key={to} to={to} end={end} className={navClass} onClick={() => setMobileOpen(false)}>
-            <Icon className="h-5 w-5 shrink-0 text-cyan-400/90" aria-hidden />
-            {label}
-          </NavLink>
-        ))}
+        {items.map(({ to, end, icon: Icon, label, special, allowedRoles }) => {
+          const navLink = (
+            <NavLink 
+              key={to} 
+              to={to} 
+              end={end} 
+              className={({ isActive }) => 
+                special 
+                  ? `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-300 ${isActive ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/50 shadow-[0_0_15px_rgba(234,179,8,0.2)]' : 'text-yellow-500/80 hover:text-yellow-400 hover:bg-yellow-500/10 border border-transparent'}`
+                  : navClass({ isActive })
+              } 
+              onClick={() => setMobileOpen(false)}
+            >
+              <Icon className={`h-5 w-5 shrink-0 ${special ? 'text-yellow-400' : 'text-cyan-400/90'}`} aria-hidden />
+              {label}
+              {special && <span className="ml-auto flex h-2 w-2 rounded-full bg-yellow-400 animate-pulse"></span>}
+            </NavLink>
+          );
+
+          if (allowedRoles) {
+            return (
+              <RoleGuard key={to} allowedRoles={allowedRoles}>
+                {navLink}
+              </RoleGuard>
+            );
+          }
+
+          return navLink;
+        })}
       </nav>
 
       <div className="border-t border-white/10 p-4">

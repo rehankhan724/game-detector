@@ -18,8 +18,10 @@ export default function PasswordField({
   label,
   value,
   onChange,
-  placeholder = '••••••••',
+  placeholder = 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢',
   id: idProp,
+  name,
+  autoComplete,
   showStrength = false,
   showValidationHints = false,
   className = '',
@@ -38,12 +40,15 @@ export default function PasswordField({
       <div className="relative">
         <input
           id={id}
+          name={name}
           type={visible ? 'text' : 'password'}
           value={value}
           onChange={onChange}
           className={`glass-input w-full rounded-xl pr-12 ${showErrors ? 'border-red-500/80 ring-1 ring-red-500/30' : ''}`}
           placeholder={placeholder}
-          autoComplete={showValidationHints ? 'new-password' : 'current-password'}
+          autoComplete={
+            autoComplete ?? (showValidationHints ? 'new-password' : 'current-password')
+          }
         />
         <button
           type="button"

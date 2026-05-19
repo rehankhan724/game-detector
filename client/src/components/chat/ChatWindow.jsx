@@ -1,20 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useChat } from '../../contexts/ChatContext';
-import { useAuth } from '../../contexts/AuthContext';
-import MessageInput from './MessageInput';
-import api from '../../services/api';
-import './ChatWindow.css';
+import React, { useEffect, useRef, useState } from "react";
+import { useChat } from "../../contexts/ChatContext";
+import { useAuth } from "../../contexts/AuthContext";
+import MessageInput from "./MessageInput";
+import api from "../../services/api";
+import "./ChatWindow.css";
 
 const ChatWindow = () => {
   const { user } = useAuth();
-  const { 
-    currentChat, 
-    typingUsers, 
-    isUserOnline,
-    sendMessage,
-    socket
-  } = useChat();
-  
+  const { currentChat, typingUsers, isUserOnline, sendMessage, socket } =
+    useChat();
+
   const messagesEndRef = useRef(null);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -30,61 +25,93 @@ const ChatWindow = () => {
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
-    // Add 100ms delay to ensure DOM has finished rendering new message bubbles
     setTimeout(() => {
       scrollToBottom();
     }, 100);
-  }, [messages.length]); // Trigger specifically when messages array length changes
+  }, [messages.length]);
 
   // Listen for new messages via socket
   useEffect(() => {
     if (!currentChat || !socket) return;
 
+    // 1. THE BOUNCER: Remove old listeners first
+    socket.off("receive_message");
+    socket.off("msg-receive");
+    socket.off("message_status_update");
+
     const handleReceiveMessage = (newMessage) => {
-      // Only add message if it's for the current chat
-      if ((newMessage.sender_id === currentChat.id && newMessage.receiver_id === user.id) ||
-          (newMessage.receiver_id === currentChat.id && newMessage.sender_id === user.id)) {
-        setMessages(prev => [...prev, newMessage]);
-        
-        // Check if this is an incoming message and I'm actively looking at this chat
-        if (newMessage.sender_id === currentChat.id && newMessage.receiver_id === user.id) {
-          // I'm actively looking at this chat, mark as read immediately
-          socket.emit('mark_as_read', { message_ids: [newMessage.id] });
-        } else if (newMessage.sender_id !== user.id) {
-          // This is an incoming message but I'm not looking at this chat, mark as delivered
-          socket.emit('mark_as_delivered', { message_ids: [newMessage.id] });
+      const msgSenderId = String(newMessage.sender_id);
+      const msgReceiverId = String(newMessage.receiver_id);
+      const chatUserId = String(currentChat.id);
+      const currentUserId = String(user.id);
+
+      // ONLY process if this message belongs in the currently open chat window
+      if (
+        (msgSenderId === chatUserId && msgReceiverId === currentUserId) ||
+        (msgReceiverId === chatUserId && msgSenderId === currentUserId)
+      ) {
+        setMessages((prevMessages) => {
+          // SAFETY NET: Check by ID to prevent duplicates
+          const exists = prevMessages.some((msg) => msg.id === newMessage.id);
+
+          // EXTRA SAFETY: If your local 'sendMessage' already appended the message without an ID,
+          // this prevents the server echo from duplicating the exact same text sent in the last 2 seconds.
+          const textExists = prevMessages.some(
+            (msg) =>
+              msg.message === newMessage.message &&
+              msg.sender_id === newMessage.sender_id,
+          );
+
+          if (
+            exists ||
+            (textExists && newMessage.sender_id === currentUserId)
+          ) {
+            return prevMessages; // Ignore the duplicate!
+          }
+
+          return [...prevMessages, newMessage];
+        });
+
+        // Read/Delivered Logic
+        if (msgSenderId === chatUserId && msgReceiverId === currentUserId) {
+          socket.emit("mark_as_read", { message_ids: [newMessage.id] });
+        } else if (msgSenderId !== currentUserId) {
+          socket.emit("mark_as_delivered", { message_ids: [newMessage.id] });
         }
       }
     };
 
     const handleMessageStatusUpdate = (statusUpdate) => {
-      // Update message status in local state
-      setMessages(prev => prev.map(msg => 
-        statusUpdate.message_ids.includes(msg.id) 
-          ? { ...msg, status: statusUpdate.status }
-          : msg
-      ));
+      setMessages((prev) =>
+        prev.map((msg) =>
+          statusUpdate.message_ids.includes(msg.id)
+            ? { ...msg, status: statusUpdate.status }
+            : msg,
+        ),
+      );
     };
 
-    socket.on('receive_message', handleReceiveMessage);
-    socket.on('message_status_update', handleMessageStatusUpdate);
+    // 2. Attach the listeners
+    socket.on("receive_message", handleReceiveMessage);
+    socket.on("msg-receive", handleReceiveMessage);
+    socket.on("message_status_update", handleMessageStatusUpdate);
 
+    // 3. CLEANUP on unmount
     return () => {
-      socket.off('receive_message', handleReceiveMessage);
-      socket.off('message_status_update', handleMessageStatusUpdate);
+      socket.off("receive_message", handleReceiveMessage);
+      socket.off("msg-receive", handleReceiveMessage);
+      socket.off("message_status_update", handleMessageStatusUpdate);
     };
   }, [currentChat, user.id, socket]);
 
   const loadMessageHistory = async (otherUserId) => {
     setLoading(true);
     try {
-      console.log('🔄 Loading message history for user:', otherUserId);
       const response = await api.get(`/messages/${otherUserId}`);
       const messageHistory = response.data.messages || [];
-      console.log('✅ Loaded message history:', messageHistory.length, 'messages');
       setMessages(messageHistory);
     } catch (error) {
-      console.error('❌ Error loading message history:', error);
+      console.error("❌ Error loading message history:", error);
       setMessages([]);
     } finally {
       setLoading(false);
@@ -92,51 +119,94 @@ const ChatWindow = () => {
   };
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // Format message time like WhatsApp
   const formatMessageTime = (timestamp) => {
+    if (!timestamp) return "";
     const date = new Date(timestamp);
-    return date.toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    }).replace(' ', '');
+    return date
+      .toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      })
+      .replace(" ", "");
   };
 
-  // Check if message is sent by current user
   const isOwnMessage = (message) => {
     return message.sender_id === user.id;
   };
 
-  // WhatsApp-style read receipt ticks
   const ReadReceiptIcon = ({ status }) => {
+    // ... (Your existing SVG code here, keep it exactly as you had it!)
     switch (status) {
-      case 'sent':
+      case "sent":
         return (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor"/>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="text-gray-400"
+          >
+            <path
+              d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"
+              fill="currentColor"
+            />
           </svg>
         );
-      case 'delivered':
+      case "delivered":
         return (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor"/>
-            <path d="M19 16.17L15.83 12l-1.42 1.41L19 19l6-6-1.41-1.41L19 16.17z" fill="currentColor"/>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="text-gray-400"
+          >
+            <path
+              d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"
+              fill="currentColor"
+            />
+            <path
+              d="M19 16.17L15.83 12l-1.42 1.41L19 19l6-6-1.41-1.41L19 16.17z"
+              fill="currentColor"
+            />
           </svg>
         );
-      case 'read':
+      case "read":
         return (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-blue-500">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor"/>
-            <path d="M19 16.17L15.83 12l-1.42 1.41L19 19l6-6-1.41-1.41L19 16.17z" fill="currentColor"/>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="text-blue-500"
+          >
+            <path
+              d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"
+              fill="currentColor"
+            />
+            <path
+              d="M19 16.17L15.83 12l-1.42 1.41L19 19l6-6-1.41-1.41L19 16.17z"
+              fill="currentColor"
+            />
           </svg>
         );
       default:
         return (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor"/>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="text-gray-400"
+          >
+            <path
+              d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"
+              fill="currentColor"
+            />
           </svg>
         );
     }
@@ -166,13 +236,13 @@ const ChatWindow = () => {
             <div className="avatar-circle">
               {currentChat.name.charAt(0).toUpperCase()}
             </div>
-            <div className={`online-indicator ${online ? 'online' : 'offline'}`}></div>
+            <div
+              className={`online-indicator ${online ? "online" : "offline"}`}
+            ></div>
           </div>
           <div className="user-details">
             <h4>{currentChat.name}</h4>
-            <span className="user-status">
-              {online ? 'Online' : 'Offline'}
-            </span>
+            <span className="user-status">{online ? "Online" : "Offline"}</span>
           </div>
         </div>
       </div>
@@ -190,10 +260,10 @@ const ChatWindow = () => {
           </div>
         ) : (
           <div className="messages-list">
-            {messages.map((message) => (
+            {messages.map((message, index) => (
               <div
-                key={message.id}
-                className={`message ${isOwnMessage(message) ? 'sent' : 'received'}`}
+                key={message.id || index}
+                className={`message ${isOwnMessage(message) ? "sent" : "received"}`}
               >
                 <div className="message-content">
                   <div className="message-bubble">
@@ -201,14 +271,14 @@ const ChatWindow = () => {
                     <span className="message-time">
                       {formatMessageTime(message.created_at)}
                       {isOwnMessage(message) && (
-                        <ReadReceiptIcon status={message.status || 'sent'} />
+                        <ReadReceiptIcon status={message.status || "sent"} />
                       )}
                     </span>
                   </div>
                 </div>
               </div>
             ))}
-            
+
             {/* Typing Indicator */}
             {isTyping && (
               <div className="typing-indicator">
@@ -222,14 +292,14 @@ const ChatWindow = () => {
                 </div>
               </div>
             )}
-            
+
             <div ref={messagesEndRef} />
           </div>
         )}
       </div>
 
       {/* Message Input */}
-      <MessageInput 
+      <MessageInput
         onSendMessage={(messageText) => {
           if (messageText.trim() && currentChat) {
             sendMessage(currentChat.id, messageText);
