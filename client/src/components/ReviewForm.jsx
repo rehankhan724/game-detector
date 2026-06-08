@@ -1,6 +1,7 @@
 import React, { useState, useContext, useCallback, useMemo } from 'react';
 import StarRating from './StarRating';
 import { useAuth } from '../contexts/AuthContext';
+import { API_BASE_URL } from '../services/api';
 import './ReviewForm.css';
 
 const ReviewForm = ({ gameId, onReviewSubmitted, userReview }) => {
@@ -32,7 +33,7 @@ const ReviewForm = ({ gameId, onReviewSubmitted, userReview }) => {
         return;
       }
 
-      const response = await fetch('http://localhost:5000/api/reviews', {
+      const response = await fetch(`${API_BASE_URL}/reviews`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

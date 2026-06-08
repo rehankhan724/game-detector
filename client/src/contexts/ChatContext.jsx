@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
-import api from '../services/api';
+import api, { SOCKET_BASE_URL } from '../services/api';
 import { useAuth } from './AuthContext';
 
 const initialState = {
@@ -144,7 +144,7 @@ export const ChatProvider = ({ children }) => {
     console.log('- Access Token from sessionStorage:', accessToken ? '✅ Token found' : '❌ No token');
     console.log('- Token length:', accessToken?.length || 0);
     
-    const socket = io('http://localhost:5000', {
+    const socket = io(SOCKET_BASE_URL, {
       transports: ['websocket', 'polling'], // Allow polling as fallback
       withCredentials: true,
       auth: {

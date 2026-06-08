@@ -31,6 +31,7 @@ import SuperadminDashboard from "./pages/SuperadminDashboard";
 import RoleGuard from "./components/Auth/RoleGuard";
 import NotAuthorized from "./pages/NotAuthorized";
 import BuildPC from "./pages/BuildPC";
+import { Toaster } from "react-hot-toast";
 import "./index.css";
 
 // âœ… Protected Route
@@ -192,6 +193,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
+        <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
         <AppRoutes />
       </Router>
     </AuthProvider>

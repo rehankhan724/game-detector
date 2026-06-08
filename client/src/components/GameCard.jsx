@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import StarRating from './StarRating';
+import { API_BASE_URL } from '../services/api';
 
 export default function GameCard({ game, index = 0, variant = 'grid' }) {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ export default function GameCard({ game, index = 0, variant = 'grid' }) {
 
   const fetchGameRating = async () => {
     try {
-      const response = await fetch(`http://localhost:5000/api/reviews/average/${game.id}`);
+      const response = await fetch(`${API_BASE_URL}/reviews/average/${game.id}`);
       const data = await response.json();
       setAverageRating(parseFloat(data.average_rating));
       setTotalReviews(data.total_reviews);

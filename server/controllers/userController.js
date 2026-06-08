@@ -308,7 +308,7 @@ const updateProfile = async (req, res) => {
           res.cookie("accessToken", newAccessToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
           });
           hasNewToken = true;
         }

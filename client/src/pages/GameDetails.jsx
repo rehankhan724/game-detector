@@ -4,6 +4,7 @@ import StarRating from '../components/StarRating';
 import ReviewForm from '../components/ReviewForm';
 import ReviewsList from '../components/ReviewsList';
 import { useAuth } from '../contexts/AuthContext';
+import { API_BASE_URL } from '../services/api';
 import './GameDetails.css';
 
 const GameDetails = () => {
@@ -37,7 +38,7 @@ const GameDetails = () => {
         return;
       }
 
-      const response = await fetch(`http://localhost:5000/api/games/${gameId}`);
+      const response = await fetch(`${API_BASE_URL}/games/${gameId}`);
       
       if (!response.ok) {
         if (response.status === 404) {
@@ -72,7 +73,7 @@ const GameDetails = () => {
     try {
       if (!gameId) return;
       
-      const response = await fetch(`http://localhost:5000/api/reviews/${gameId}`);
+      const response = await fetch(`${API_BASE_URL}/reviews/${gameId}`);
       
       if (!response.ok) {
         console.error('Failed to fetch reviews:', response.status);
@@ -102,7 +103,7 @@ const GameDetails = () => {
     try {
       if (!gameId) return;
       
-      const response = await fetch(`http://localhost:5000/api/reviews/average/${gameId}`);
+      const response = await fetch(`${API_BASE_URL}/reviews/average/${gameId}`);
       
       if (!response.ok) {
         console.error('Failed to fetch average rating:', response.status);
