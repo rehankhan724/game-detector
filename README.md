@@ -5,6 +5,7 @@ A full-featured WhatsApp-inspired chat application built with PERN stack, featur
 ## 🚀 Features
 
 ### Core Chat Functionality
+
 - **Real-Time Messaging**: Instant message delivery using Socket.io
 - **WhatsApp-Style UI**: Professional chat interface with message bubbles and proper alignment
 - **Read Receipts**: Three-tier status system (sent ✓, delivered ✓✓, read ✓✓)
@@ -14,6 +15,7 @@ A full-featured WhatsApp-inspired chat application built with PERN stack, featur
 - **Message History**: Complete conversation history with timestamp formatting
 
 ### Advanced Features
+
 - **Smart Notifications**: Browser notifications only when not actively viewing chat
 - **Unread Message Badges**: Visual indicators in sidebar with message counts
 - **User Search**: Find users by name or email to start conversations
@@ -22,6 +24,7 @@ A full-featured WhatsApp-inspired chat application built with PERN stack, featur
 - **Auto-Scroll**: Automatic scrolling to newest messages
 
 ### Technical Features
+
 - **JWT Authentication**: Secure token-based auth with session management
 - **Socket.io Integration**: Real-time bidirectional communication
 - **Database Persistence**: PostgreSQL with proper message status tracking
@@ -32,6 +35,7 @@ A full-featured WhatsApp-inspired chat application built with PERN stack, featur
 ## 🏗️ Architecture
 
 ### Frontend (Client)
+
 - **Framework**: React 19 with Vite for fast development
 - **Styling**: Tailwind CSS for WhatsApp-style design
 - **Routing**: React Router DOM for navigation
@@ -41,6 +45,7 @@ A full-featured WhatsApp-inspired chat application built with PERN stack, featur
 - **Icons**: Custom SVG icons for read receipts
 
 ### Backend (Server)
+
 - **Runtime**: Node.js with Express
 - **Database**: PostgreSQL with advanced message status tracking
 - **Authentication**: JWT with bcrypt password hashing
@@ -78,11 +83,13 @@ game-detector/
 ## 🛠️ Installation & Setup
 
 ### Prerequisites
+
 - Node.js (v18 or higher)
 - PostgreSQL database
 - npm or yarn
 
 ### Database Setup
+
 1. Create a PostgreSQL database
 2. Run the initialization script:
    ```bash
@@ -95,6 +102,7 @@ game-detector/
    ```
 
 ### Environment Variables
+
 Create a `.env` file in the `server/` directory:
 
 ```env
@@ -108,18 +116,21 @@ PORT=5000
 ### Installation Steps
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd game-detector
    ```
 
 2. **Install server dependencies**
+
    ```bash
    cd server
    npm install
    ```
 
 3. **Install client dependencies**
+
    ```bash
    cd ../client
    npm install
@@ -128,12 +139,14 @@ PORT=5000
 4. **Start the development servers**
 
    **Terminal 1 - Backend Server:**
+
    ```bash
    cd server
    npm start
    ```
 
    **Terminal 2 - Frontend Client:**
+
    ```bash
    cd client
    npm run dev
@@ -146,6 +159,7 @@ PORT=5000
 ## 📊 Database Schema
 
 ### Users Table
+
 - `id` (Primary Key)
 - `name` (VARCHAR)
 - `email` (Unique VARCHAR)
@@ -153,6 +167,7 @@ PORT=5000
 - `created_at` (TIMESTAMP)
 
 ### Messages Table
+
 - `id` (Primary Key)
 - `sender_id` (Foreign Key to users)
 - `receiver_id` (Foreign Key to users)
@@ -161,6 +176,7 @@ PORT=5000
 - `status` (VARCHAR: 'sent', 'delivered', 'read')
 
 ### Auth Sessions Table
+
 - `id` (Primary Key)
 - `user_id` (Foreign Key to users)
 - `refresh_token` (TEXT)
@@ -171,6 +187,7 @@ PORT=5000
 ## 🔧 API Endpoints
 
 ### Authentication
+
 - `POST /api/auth/register` - User registration
 - `POST /api/auth/login` - User login
 - `POST /api/auth/logout` - User logout
@@ -178,11 +195,13 @@ PORT=5000
 - `GET /api/auth/me` - Get current user info
 
 ### Users
+
 - `GET /api/users` - Get all users (excluding current)
 - `GET /api/users/search?q={query}` - Search users by name/email
 - `GET /api/users/:id` - Get specific user details
 
 ### Messages
+
 - `GET /api/messages/:userId` - Get chat history between users
 - `GET /api/messages/requests` - Get pending message requests
 - `GET /api/messages/unread` - Get unread message counts
@@ -191,6 +210,7 @@ PORT=5000
 ## 🔌 Socket.io Events
 
 ### Client to Server
+
 - `join` - User joins chat
 - `send_message` - Send a message
 - `mark_as_delivered` - Mark messages as delivered
@@ -199,6 +219,7 @@ PORT=5000
 - `typing_stop` - Stop typing indicator
 
 ### Server to Client
+
 - `receive_message` - New message received
 - `message_status_update` - Message status changed
 - `user_online` - User came online
@@ -210,6 +231,7 @@ PORT=5000
 ## 🎨 UI Components
 
 ### ChatWindow
+
 - WhatsApp-style message bubbles
 - Read receipt icons with proper colors
 - Auto-scroll to newest messages
@@ -217,12 +239,14 @@ PORT=5000
 - Message timestamps
 
 ### UserList
+
 - Online/offline status indicators
 - Unread message badges
 - User search functionality
 - Last message preview
 
 ### MessageInput
+
 - Real-time typing indicators
 - Message sending with status updates
 - Keyboard shortcuts (Enter to send)
@@ -240,11 +264,13 @@ PORT=5000
 ## 📱 Read Receipts System
 
 ### Status Flow
+
 1. **Sent** (✓ Gray) - Message saved to database
 2. **Delivered** (✓✓ Gray) - Message received by recipient's socket
 3. **Read** (✓✓ Blue) - Recipient opened the chat window
 
 ### Implementation
+
 - Database status column with proper constraints
 - Real-time status updates via Socket.io
 - Frontend state management with functional updates
@@ -253,6 +279,7 @@ PORT=5000
 ## 🔔 Notification System
 
 ### Browser Notifications
+
 - Native Notification API integration
 - Permission handling
 - Smart notification logic (only when not viewing chat)
@@ -260,6 +287,7 @@ PORT=5000
 - Click-to-focus functionality
 
 ### Unread Badges
+
 - Red circular badges in sidebar
 - Pulse animation for attention
 - Count display (99+ for high counts)
@@ -268,7 +296,9 @@ PORT=5000
 ## 🚀 Deployment
 
 ### Production Build
+
 1. Build the frontend:
+
    ```bash
    cd client
    npm run build
@@ -282,6 +312,7 @@ PORT=5000
    ```
 
 ### Environment Considerations
+
 - Use HTTPS in production
 - Configure proper CORS origins
 - Set up database connection pooling
@@ -291,6 +322,7 @@ PORT=5000
 ## 🧪 Testing
 
 ### Manual Testing Steps
+
 1. **User Registration/Login**: Test authentication flow
 2. **Real-Time Messaging**: Send messages between online users
 3. **Offline Messaging**: Send messages to offline users
@@ -342,3 +374,5 @@ For issues and questions, please open an issue on the GitHub repository or conta
 ---
 
 **Built with ❤️ using React, Node.js, PostgreSQL, and Socket.io**
+
+<!-- Testing AI PR Reviewer -->
