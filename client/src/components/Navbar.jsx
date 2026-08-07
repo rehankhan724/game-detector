@@ -54,6 +54,21 @@ function Navbar() {
           <LogOut size={18} />
           <span>Logout</span>
         </motion.button>
+        {/* Test Button for AI Reviewer - Intentionally using bad inline styles and console.log */}
+        <button
+          style={{
+            background: "red",
+            color: "#fff",
+            border: "none",
+            padding: "10px",
+          }}
+          onClick={(e) => {
+            console.log("Button clicked!");
+            e.preventDefault();
+          }}
+        >
+          Test Auto-Fix
+        </button>
       </div>
     </motion.nav>
   );
