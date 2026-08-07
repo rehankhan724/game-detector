@@ -36,6 +36,15 @@ export default function GameCard({ game, index = 0, variant = 'grid' }) {
   const handleViewDetails = () => {
     navigate(`/game/${game.id}`);
   };
+  // Test function with bad practices
+function getUserData(userId) {
+    let data = null;
+    console.log("fetching data..."); // AI should flag this console.log
+    if (userId == null) {
+        return "No ID";
+    }
+    return data;
+}
 
   return (
     <motion.article
