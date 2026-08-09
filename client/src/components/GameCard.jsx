@@ -1,18 +1,18 @@
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import StarRating from './StarRating';
-import { API_BASE_URL } from '../services/api';
+import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import StarRating from "./StarRating";
+import { API_BASE_URL } from "../services/api";
 
-export default function GameCard({ game, index = 0, variant = 'grid' }) {
+export default function GameCard({ game, index = 0, variant = "grid" }) {
   const navigate = useNavigate();
   const [averageRating, setAverageRating] = useState(0);
   const [totalReviews, setTotalReviews] = useState(0);
-  
+
   const sizing =
-    variant === 'scroll'
-      ? 'w-[min(280px,85vw)] shrink-0 sm:w-[300px]'
-      : 'w-full';
+    variant === "scroll"
+      ? "w-[min(280px,85vw)] shrink-0 sm:w-[300px]"
+      : "w-full";
 
   useEffect(() => {
     fetchGameRating();
@@ -20,17 +20,19 @@ export default function GameCard({ game, index = 0, variant = 'grid' }) {
 
   const fetchGameRating = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/reviews/average/${game.id}`);
+      const response = await fetch(
+        `${API_BASE_URL}/reviews/average/${game.id}`,
+      );
       const data = await response.json();
       setAverageRating(parseFloat(data.average_rating));
       setTotalReviews(data.total_reviews);
     } catch (err) {
-      console.error('Error fetching game rating:', err);
+      console.error("Error fetching game rating:", err);
     }
   };
 
   const handleCheckCompatibility = () => {
-    navigate('/check', { state: { gameName: game.gameName } });
+    navigate("/check", { state: { gameName: game.gameName } });
   };
 
   const handleViewDetails = () => {
@@ -42,7 +44,7 @@ export default function GameCard({ game, index = 0, variant = 'grid' }) {
       layout
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
+      viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.45, delay: index * 0.06 }}
       whileHover={{ scale: 1.03 }}
       className={`group relative aspect-[16/9] overflow-hidden rounded-2xl border border-white/10 bg-slate-900/50 shadow-lg transition-shadow duration-300 hover:border-cyan-400/60 hover:shadow-[0_0_28px_rgba(59,130,246,0.45)] ${sizing}`}
@@ -59,14 +61,12 @@ export default function GameCard({ game, index = 0, variant = 'grid' }) {
         <h3 className="font-orbitron text-base font-bold tracking-wide text-white drop-shadow-md md:text-lg">
           {game.name}
         </h3>
-        
+
         {/* Rating Display */}
         <div className="mt-2 flex items-center gap-2">
           <StarRating rating={averageRating} readonly size="small" />
           {totalReviews > 0 && (
-            <span className="text-xs text-white/80">
-              ({totalReviews})
-            </span>
+            <span className="text-xs text-white/80">({totalReviews})</span>
           )}
         </div>
 
@@ -89,6 +89,13 @@ export default function GameCard({ game, index = 0, variant = 'grid' }) {
             className="flex-1 bg-purple-500/90 hover:bg-purple-500 text-white text-xs px-3 py-1.5 rounded-md transition-colors"
           >
             View Details
+          </button>
+          {/* Testing the new AI Fix and UI features */}
+          <button
+            style={{ backgroundColor: "black", color: "white" }}
+            onClick={() => console.log("Testing AI")}
+          >
+            Click Me
           </button>
         </div>
       </div>
